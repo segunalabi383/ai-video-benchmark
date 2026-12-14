@@ -7,6 +7,10 @@ This repo currently contains two related products:
 - a Python CLI pipeline for batch scoring, ranking, exporting, and reporting on operator videos
 - a React + WebGPU web app for local in-browser analysis with FFmpeg WASM frame extraction and hoverable frame inspection
 
+![Web app demo: drop a clip, watch the GPU/WASM pipeline run, then hover the per-frame bars to inspect each sampled frame](docs/web-demo.gif)
+
+<sub>Web app analyzing an 8-second synthetic headcam clip (a darkened, blurred stretch at 4.5–6 s shows up as the spike in the frame bars). Everything runs locally in the browser.</sub>
+
 ## What It Does
 
 The project is built around a simple question: is this operator video usable?
