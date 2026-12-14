@@ -63,7 +63,7 @@ class TestManifest:
         csv.write_text("operator_id,video_path\nop_1,session.mp4\n")
 
         videos = load_manifest(csv, base_path=Path("/data"))
-        assert videos[0].video_path == "/data/session.mp4"
+        assert videos[0].video_path == str(Path("/data") / "session.mp4")
 
     def test_invalid_columns_raises(self, tmp_path: Path) -> None:
         csv = tmp_path / "bad.csv"
