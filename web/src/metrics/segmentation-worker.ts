@@ -1,10 +1,10 @@
 /// <reference lib="webworker" />
 
-import { FilesetResolver, ImageSegmenter } from "@mediapipe/tasks-vision";
+import { ImageSegmenter } from "@mediapipe/tasks-vision";
+import { resolveVisionFilesetInWorker } from "./mediapipe-worker-loader.js";
 import {
   IMAGE_SEGMENTER_LANDSCAPE_MODEL_URL,
   IMAGE_SEGMENTER_MULTICLASS_MODEL_URL,
-  MEDIAPIPE_WASM_ROOT,
 } from "../runtime-assets.js";
 import type { SegmentationMetrics } from "../types.js";
 
@@ -145,7 +145,7 @@ function analyzeCategoryMask(
 }
 
 async function init(): Promise<ReadyResponse> {
-  const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT);
+  const vision = await resolveVisionFilesetInWorker();
   let lastError: unknown = null;
 
   for (const candidate of MODEL_CANDIDATES) {

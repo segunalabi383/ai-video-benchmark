@@ -2,7 +2,11 @@ import { FFmpeg, FFFSType } from "@ffmpeg/ffmpeg";
 import { fetchFile } from "@ffmpeg/util";
 import coreURL from "@ffmpeg/core?url";
 import wasmURL from "@ffmpeg/core/wasm?url";
-import workerURL from "@ffmpeg/ffmpeg/worker?url";
+// `?worker&url` (not `?url`): Vite must bundle the class worker. A plain `?url`
+// copies worker.js verbatim, leaving its `./const.js` / `./errors.js` imports
+// unresolved in production, so the worker never starts and `ffmpeg.load()`
+// hangs forever.
+import workerURL from "@ffmpeg/ffmpeg/worker?worker&url";
 import {
   FFMPEG_CORE_MT_URL,
   FFMPEG_CORE_MT_WASM_URL,
@@ -243,6 +247,21 @@ function buildTimestamps(duration: number, fps: number, rawFrameCount: number, f
   return timestamps;
 }
 
+// The multi-threaded core pre-spawns a fixed pool of 32 pthread workers. Left
+// on "auto", ffmpeg sizes its decoder and filter thread counts from the CPU
+// core count, and on machines with ~12+ logical cores the total exceeds the
+// pool. Emscripten then has to spawn a new worker from inside a blocked worker,
+// which deadlocks and `exec()` never returns. Capping both keeps us well inside
+// the pool while still parallelising decode and scale.
+const MAX_FFMPEG_THREADS = 4;
+
+function threadArgs(): string[] {
+  if (activeCoreKind !== "multithreaded") return [];
+  const cores = typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 2 : 2;
+  const threads = String(Math.max(1, Math.min(MAX_FFMPEG_THREADS, cores)));
+  return ["-threads", threads, "-filter_threads", threads];
+}
+
 async function extractFramesWithFFmpeg(
   file: File,
   fps: number,
@@ -278,6 +297,7 @@ async function extractFramesWithFFmpeg(
   try {
     mountedInput = await mountInputFile(ffmpeg, file, jobId);
     const exitCode = await ffmpeg.exec([
+      ...threadArgs(),
       "-i",
       mountedInput.inputPath,
       "-an",

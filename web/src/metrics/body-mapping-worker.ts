@@ -1,10 +1,10 @@
 /// <reference lib="webworker" />
 
-import { FilesetResolver, HolisticLandmarker } from "@mediapipe/tasks-vision";
+import { HolisticLandmarker } from "@mediapipe/tasks-vision";
+import { resolveVisionFilesetInWorker } from "./mediapipe-worker-loader.js";
 import type { FrameBodyMap, LandmarkPoint, LimbScores } from "../types.js";
 import {
   HOLISTIC_LANDMARKER_MODEL_URL,
-  MEDIAPIPE_WASM_ROOT,
 } from "../runtime-assets.js";
 import { createLandmarkPostProcessor } from "../wasm/landmark-postprocess.js";
 import { computeLimbScores, emptyLimbScores } from "./limb-labeling.js";
@@ -97,7 +97,7 @@ function analyzeHandCoverage(map: FrameBodyMap): {
 }
 
 async function init(): Promise<ReadyResponse> {
-  const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT);
+  const vision = await resolveVisionFilesetInWorker();
   let lastError: unknown = null;
 
   for (const candidate of MODEL_CANDIDATES) {
